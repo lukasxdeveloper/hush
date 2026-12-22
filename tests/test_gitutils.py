@@ -70,6 +70,38 @@ def test_scan_staged_reads_index_not_worktree(repo):
     assert findings == []
 
 
+def test_scan_staged_handles_unicode_and_spaces_in_paths(repo):
+    _run(["git", "config", "core.quotePath", "true"], repo)
+    name = "café config.py"
+    (repo / name).write_text(LEAK, encoding="utf-8")
+    _run(["git", "add", "--", name], repo)
+
+    assert staged_files(cwd=repo) == [name]
+    findings = scan_staged(Scanner(), cwd=repo)
+    assert any(f.rule_id == "github-token" and f.source == name for f in findings)
+
+
+def test_scan_staged_skips_binary_and_decodes_legacy_text(repo):
+    (repo / "blob.bin").write_bytes(b"\x00" + LEAK.encode("ascii"))
+    (repo / "legacy.txt").write_bytes(b"\xff\n" + LEAK.encode("ascii"))
+    _run(["git", "add", "-A"], repo)
+
+    findings = scan_staged(Scanner(), cwd=repo)
+    assert any(f.rule_id == "github-token" and f.source == "legacy.txt" for f in findings)
+    assert all(f.source != "blob.bin" for f in findings)
+
+
+def test_scan_staged_ignores_submodule_entries(repo):
+    (repo / "readme.txt").write_text("hello\n", encoding="utf-8")
+    _run(["git", "add", "readme.txt"], repo)
+    _run(["git", "commit", "-q", "-m", "initial"], repo)
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    _run(["git", "update-index", "--add", "--cacheinfo", f"160000,{sha},submodule"], repo)
+
+    assert staged_files(cwd=repo) == []
+    assert scan_staged(Scanner(), cwd=repo) == []
+
+
 def test_scan_history_finds_deleted_secret(repo):
     # Commit a leak, then "remove" it in a later commit. History still has it.
     f = repo / "config.py"

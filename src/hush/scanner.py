@@ -73,7 +73,7 @@ class Finding:
         known/accepted secret does not invalidate its baseline entry.
         """
         digest = hashlib.sha256(
-            f"{self.rule_id}\0{self.source}\0{self.secret}".encode("utf-8")
+            f"{self.rule_id}\0{self.source}\0{self.secret}".encode("utf-8", errors="surrogateescape")
         ).hexdigest()
         return digest[:16]
 
@@ -207,16 +207,18 @@ class Scanner:
             raw = p.read_bytes()
         except (OSError, ValueError):
             return []
-        if b"\x00" in raw:  # crude but effective binary sniff
+        # Use forward slashes for consistent fingerprints across platforms.
+        return self.scan_bytes(raw, source=p.as_posix())
+
+    def scan_bytes(self, raw: bytes, *, source: str) -> list[Finding]:
+        """Scan file contents, skipping binary and oversized data."""
+        if len(raw) > MAX_FILE_BYTES or b"\x00" in raw:
             return []
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
             text = raw.decode("latin-1", errors="replace")
-        # Normalise to forward slashes so a finding's fingerprint (which includes
-        # the source path) is identical whether scanned on Windows or POSIX —
-        # otherwise a baseline generated on one OS won't match on another.
-        return self.scan_text(text, source=p.as_posix())
+        return self.scan_text(text, source=source)
 
     def scan_path(self, root: str | os.PathLike[str]) -> list[Finding]:
         """Scan a file or recurse a directory, pruning :attr:`skip_dirs`."""

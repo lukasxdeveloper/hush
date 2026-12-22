@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from hush.scanner import ENTROPY_RULE_ID, Finding, Scanner, sort_findings
+from hush.scanner import ENTROPY_RULE_ID, MAX_FILE_BYTES, Finding, Scanner, sort_findings
 
 
 @pytest.fixture
@@ -61,6 +61,11 @@ def test_scan_file_skips_binary(tmp_path: Path):
     p = tmp_path / "blob.bin"
     p.write_bytes(b"\x00\x01ghp_" + b"a" * 36)
     assert Scanner().scan_file(p) == []
+
+
+def test_scan_bytes_skips_oversized_data():
+    raw = b"ghp_" + b"a" * 36 + b" " * MAX_FILE_BYTES
+    assert Scanner().scan_bytes(raw, source="large.txt") == []
 
 
 def test_scan_path_recurses_and_prunes(tmp_path: Path):

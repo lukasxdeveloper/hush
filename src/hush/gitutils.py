@@ -19,21 +19,26 @@ class GitError(RuntimeError):
     """Raised when a git invocation fails or git is unavailable."""
 
 
-def _git(args: Sequence[str], *, cwd: str | Path = ".") -> str:
-    """Run a git command, returning stdout. Raises :class:`GitError` on failure."""
+def _git_bytes(args: Sequence[str], *, cwd: str | Path = ".") -> bytes:
+    """Run git without decoding its output, preserving paths and file contents."""
     try:
         result = subprocess.run(
             ["git", *args],
             cwd=str(cwd),
             capture_output=True,
-            text=True,
             check=True,
         )
     except FileNotFoundError as exc:  # git not installed
         raise GitError("git executable not found on PATH") from exc
     except subprocess.CalledProcessError as exc:
-        raise GitError(exc.stderr.strip() or f"git {' '.join(args)} failed") from exc
+        message = (exc.stderr or b"").decode("utf-8", errors="replace").strip()
+        raise GitError(message or f"git {' '.join(args)} failed") from exc
     return result.stdout
+
+
+def _git(args: Sequence[str], *, cwd: str | Path = ".") -> str:
+    """Run a git command and decode its textual output."""
+    return _git_bytes(args, cwd=cwd).decode("utf-8", errors="replace")
 
 
 def is_git_repo(cwd: str | Path = ".") -> bool:
@@ -46,10 +51,17 @@ def is_git_repo(cwd: str | Path = ".") -> bool:
 
 def staged_files(cwd: str | Path = ".") -> list[str]:
     """Return paths of files staged for commit (added/copied/modified/renamed)."""
-    out = _git(
-        ["diff", "--cached", "--name-only", "--diff-filter=ACMR"], cwd=cwd
+    out = _git_bytes(
+        [
+            "diff", "--cached", "--name-only", "--diff-filter=ACMR",
+            "--ignore-submodules=all", "-z",
+        ],
+        cwd=cwd,
     )
-    return [line for line in out.splitlines() if line.strip()]
+    return [
+        path.decode("utf-8", errors="surrogateescape")
+        for path in out.split(b"\0") if path
+    ]
 
 
 def staged_blob(path: str, cwd: str | Path = ".") -> str:
@@ -58,19 +70,19 @@ def staged_blob(path: str, cwd: str | Path = ".") -> str:
     This reads the version that will actually be committed, which may differ
     from the working-tree file — the correct thing to scan in a pre-commit hook.
     """
+    raw = _git_bytes(["show", f":{path}"], cwd=cwd)
     try:
-        return _git(["show", f":{path}"], cwd=cwd)
-    except GitError:
-        return ""
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1")
 
 
 def scan_staged(scanner: Scanner, cwd: str | Path = ".") -> list[Finding]:
     """Scan every staged file's index content with ``scanner``."""
     findings: list[Finding] = []
     for path in staged_files(cwd=cwd):
-        content = staged_blob(path, cwd=cwd)
-        if content:
-            findings.extend(scanner.scan_text(content, source=path))
+        content = _git_bytes(["show", f":{path}"], cwd=cwd)
+        findings.extend(scanner.scan_bytes(content, source=path))
     return findings
 
 
