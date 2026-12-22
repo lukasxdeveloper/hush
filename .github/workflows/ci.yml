@@ -12,8 +12,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Python 3.9 is unavailable on Ubuntu 26.04. Keep Linux on 24.04.
+        os: [ubuntu-24.04, windows-latest, macos-latest]
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        exclude:
+          - os: macos-latest
+            python-version: "3.9"
+          - os: macos-latest
+            python-version: "3.10"
+        # Older Python builds require an Intel macOS runner.
+        include:
+          - os: macos-15-intel
+            python-version: "3.9"
+          - os: macos-15-intel
+            python-version: "3.10"
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +42,7 @@ jobs:
 
   dogfood:
     name: hush scans itself
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
