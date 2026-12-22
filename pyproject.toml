@@ -39,9 +39,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/nitlabs-code/hush"
-Repository = "https://github.com/nitlabs-code/hush"
-Issues = "https://github.com/nitlabs-code/hush/issues"
+Homepage = "https://github.com/lukasxdeveloper/hush"
+Repository = "https://github.com/lukasxdeveloper/hush"
+Issues = "https://github.com/lukasxdeveloper/hush/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "pytest-cov>=4.0"]

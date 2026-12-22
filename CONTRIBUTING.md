@@ -5,7 +5,7 @@ Thanks for helping keep secrets hushed. Contributions are welcome.
 ## Setup
 
 ```bash
-git clone https://github.com/nitlabs-code/hush
+git clone https://github.com/lukasxdeveloper/hush
 cd hush
 pip install -e ".[dev]"
 pytest

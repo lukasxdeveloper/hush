@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://pypi.org/project/hush-scan/"><img alt="PyPI" src="https://img.shields.io/pypi/v/hush-scan?color=blue&logo=pypi&logoColor=white"></a>
   <a href="https://pypi.org/project/hush-scan/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/hush-scan?logo=python&logoColor=white"></a>
-  <a href="https://github.com/nitlabs-code/hush/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/nitlabs-code/hush/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/lukasxdeveloper/hush/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lukasxdeveloper/hush/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
   <img alt="Tests" src="https://img.shields.io/badge/tests-51%20passing-success?logo=pytest&logoColor=white">
@@ -86,7 +86,7 @@ pip install hush-scan
 From source:
 
 ```bash
-git clone https://github.com/nitlabs-code/hush
+git clone https://github.com/lukasxdeveloper/hush
 cd hush
 pip install -e .
 ```
@@ -119,7 +119,7 @@ committed — not your working tree. Wire it up automatically with
 ```yaml
 # .pre-commit-config.yaml
 repos:
-  - repo: https://github.com/nitlabs-code/hush
+  - repo: https://github.com/lukasxdeveloper/hush
     rev: v0.1.0
     hooks:
       - id: hush
